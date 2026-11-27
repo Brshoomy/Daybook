@@ -1,0 +1,815 @@
+/* ==========================================================================
+   Daybook — a warm, paper-toned task-list theme for Obsidian.
+   Written by Claude Opus 5.5 (Anthropic). Look inspired by the
+   "Do! - Simple To Do List" app by SIMPLERION Co., Ltd.; not affiliated
+   with or endorsed by them, and contains none of their code or assets.
+   No external assets. MIT licence;
+   pin and repeat icons from Lucide (ISC licence), see LICENSE.
+
+   Task states (type them as - [x] etc.):
+     [ ] open        [x] done          [-] cancelled
+     [1] red tag     [2] orange tag    [3] yellow tag
+     [4] green tag   [5] blue tag      [6] purple tag
+     [p] pinned      [r] repeating     [!] important
+     [/] in progress [>] moved
+   ========================================================================== */
+
+/* @settings
+name: Daybook
+id: daybook
+settings:
+  - id: db-head-paper
+    title: Paper
+    type: heading
+    level: 2
+    collapsed: false
+  - id: db-light
+    title: Light paper
+    description: Colour of the page in light mode
+    type: class-select
+    allowEmpty: false
+    default: db-light-peach
+    options:
+      - label: Peach Cream (warm, default)
+        value: db-light-peach
+      - label: Original (white)
+        value: db-light-original
+      - label: Loose Leaf (blue rules)
+        value: db-light-looseleaf
+      - label: Butter (highlight yellow)
+        value: db-light-butter
+      - label: Mint (soft green)
+        value: db-light-mint
+  - id: db-dark
+    title: Dark paper
+    description: Colour of the page in dark mode
+    type: class-select
+    allowEmpty: false
+    default: db-dark-ink
+    options:
+      - label: Ink (neutral dark)
+        value: db-dark-ink
+      - label: Cocoa (warm dark)
+        value: db-dark-cocoa
+      - label: Midnight (blue-black)
+        value: db-dark-midnight
+  - id: db-head-tasks
+    title: Tasks
+    type: heading
+    level: 2
+    collapsed: false
+  - id: db-done
+    title: Completed task style
+    type: class-select
+    allowEmpty: false
+    default: db-done-both
+    options:
+      - label: Dimmed strikethrough
+        value: db-done-both
+      - label: Dimmed
+        value: db-done-dim
+      - label: Strikethrough
+        value: db-done-strike
+  - id: db-tag
+    title: Colour tag type
+    description: How [1]–[6] colour tags are drawn on a task row
+    type: class-select
+    allowEmpty: false
+    default: db-tag-slim
+    options:
+      - label: Slim (thin bar)
+        value: db-tag-slim
+      - label: Wide (thick bar)
+        value: db-tag-wide
+      - label: Fill (tinted row)
+        value: db-tag-fill
+  - id: db-check
+    title: Checkbox
+    type: class-select
+    allowEmpty: false
+    default: db-check-round
+    options:
+      - label: Round
+        value: db-check-round
+      - label: Square
+        value: db-check-square
+      - label: Minimal (faint until hovered)
+        value: db-check-minimal
+  - id: db-rows-off
+    title: Turn off hairline task rows
+    description: Show tasks as a plain list instead of ruled rows
+    type: class-toggle
+    default: false
+  - id: db-gutter-off
+    title: Turn off the checkbox gutter line
+    type: class-toggle
+    default: false
+  - id: db-row-pad
+    title: Task row height
+    description: Extra space above and below each task (px)
+    type: variable-number-slider
+    default: 7
+    min: 0
+    max: 16
+    step: 1
+    format: px
+  - id: db-head-ui
+    title: Interface
+    type: heading
+    level: 2
+    collapsed: false
+  - id: db-explorer-plain
+    title: Plain file explorer
+    description: Turn off the ruled rows in the file explorer
+    type: class-toggle
+    default: false
+  - id: db-tabs-classic
+    title: Use Obsidian's own tab shapes
+    description: Turn off the underlined text tabs
+    type: class-toggle
+    default: false
+  - id: db-font-serif
+    title: Serif note text
+    description: Use a book serif for note text instead of the clean sans
+    type: class-toggle
+    default: false
+*/
+
+/* --------------------------------------------------------------------------
+   1. Base variables (sizes, fonts, tag colours)
+   -------------------------------------------------------------------------- */
+body {
+  --db-row-pad: 7px;
+  --db-tag-w: 3px;
+  --db-tag-fill: 0%;
+  --db-gutter: calc(var(--checkbox-size) + 8px);
+
+  --font-text-theme: "Noto Sans", "Nanum Gothic", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, "SF Arabic", "Noto Sans Arabic", "Geeza Pro", "Segoe UI Arabic", sans-serif;
+  --font-interface-theme: var(--font-text-theme);
+
+  --line-height-normal: 1.6;
+  --checkbox-size: 17px;
+  --checkbox-radius: 50%;
+  --list-spacing: 0;
+
+  --h1-size: 1.75em;
+  --h1-weight: 700;
+  --h2-size: 1.25em;
+  --h2-weight: 600;
+  --h3-size: 1.1em;
+  --h3-weight: 600;
+  --h4-size: 1em;
+  --h5-size: 0.95em;
+  --h6-size: 0.9em;
+
+  --tag-radius: 6px;
+  --tag-padding-x: 0.45em;
+  --tag-padding-y: 0.1em;
+
+  --callout-radius: 10px;
+  --code-radius: 8px;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+
+  --tab-curve: 0px;
+  --tab-radius: 0px;
+  --tab-radius-active: 0px;
+}
+
+body.db-font-serif {
+  --font-text-theme: "Noto Serif", Charter, Georgia, "Times New Roman",
+    "Noto Naskh Arabic", "Geeza Pro", serif;
+}
+
+.theme-light,
+.theme-dark {
+  --db-red: #e0453b;
+  --db-orange: #ef8a2e;
+  --db-yellow: #e9b821;
+  --db-green: #3ea85a;
+  --db-blue: #3b82f0;
+  --db-purple: #8c5bd6;
+}
+.theme-dark {
+  --db-red: #ff6b61;
+  --db-orange: #ffa14d;
+  --db-yellow: #f6cf4a;
+  --db-green: #5cc878;
+  --db-blue: #5b9bff;
+  --db-purple: #ab82f0;
+}
+
+/* --------------------------------------------------------------------------
+   2. Palettes. Each sets a few db- tokens; section 3 maps them to Obsidian.
+   Default light = Peach Cream, default dark = Ink.
+   -------------------------------------------------------------------------- */
+.theme-light {
+  --db-paper: #fbf1e8;
+  --db-paper-2: #f5e8dc;
+  --db-paper-3: #efdfd1;
+  --db-rule: #e2d8cf;
+  --db-rule-strong: #d2c6bb;
+  --db-ink: #1d1a17;
+  --db-ink-rgb: 29, 26, 23;
+  --db-muted: #8f8379;
+  --db-faint: #b6aaa0;
+  --accent-h: 217;
+  --accent-s: 86%;
+  --accent-l: 59%;
+}
+.theme-light.db-light-original {
+  --db-paper: #ffffff;
+  --db-paper-2: #f6f6f4;
+  --db-paper-3: #eeeeeb;
+  --db-rule: #e7e7e3;
+  --db-rule-strong: #d6d6d1;
+  --db-ink: #1b1b1b;
+  --db-ink-rgb: 27, 27, 27;
+  --db-muted: #86868a;
+  --db-faint: #b4b4b8;
+  --accent-h: 217;
+  --accent-s: 86%;
+  --accent-l: 59%;
+}
+.theme-light.db-light-looseleaf {
+  --db-paper: #fdfdfa;
+  --db-paper-2: #f3f6fa;
+  --db-paper-3: #e9eff7;
+  --db-rule: #cfe0f2;
+  --db-rule-strong: #b3cbe8;
+  --db-ink: #1c2633;
+  --db-ink-rgb: 28, 38, 51;
+  --db-muted: #7b8796;
+  --db-faint: #aab4c1;
+  --accent-h: 214;
+  --accent-s: 72%;
+  --accent-l: 51%;
+}
+.theme-light.db-light-butter {
+  --db-paper: #fdfae7;
+  --db-paper-2: #f5f1da;
+  --db-paper-3: #ece7cc;
+  --db-rule: #e4dfc6;
+  --db-rule-strong: #d3cdb0;
+  --db-ink: #1c1b14;
+  --db-ink-rgb: 28, 27, 20;
+  --db-muted: #8d8870;
+  --db-faint: #b8b39b;
+  --accent-h: 3;
+  --accent-s: 85%;
+  --accent-l: 58%;
+}
+.theme-light.db-light-mint {
+  --db-paper: #f1f7f1;
+  --db-paper-2: #e6f0e7;
+  --db-paper-3: #dae8dc;
+  --db-rule: #d2e2d4;
+  --db-rule-strong: #bcd3bf;
+  --db-ink: #17211a;
+  --db-ink-rgb: 23, 33, 26;
+  --db-muted: #75877a;
+  --db-faint: #a6b5a9;
+  --accent-h: 145;
+  --accent-s: 48%;
+  --accent-l: 40%;
+}
+
+.theme-dark {
+  --db-paper: #1c1c1e;
+  --db-paper-2: #232325;
+  --db-paper-3: #2c2c2f;
+  --db-rule: #2f2f32;
+  --db-rule-strong: #3d3d41;
+  --db-ink: #ececee;
+  --db-ink-rgb: 236, 236, 238;
+  --db-muted: #98989e;
+  --db-faint: #66666c;
+  --accent-h: 217;
+  --accent-s: 92%;
+  --accent-l: 65%;
+}
+.theme-dark.db-dark-cocoa {
+  --db-paper: #1f1a17;
+  --db-paper-2: #26201c;
+  --db-paper-3: #302823;
+  --db-rule: #352d27;
+  --db-rule-strong: #463b33;
+  --db-ink: #f3e9df;
+  --db-ink-rgb: 243, 233, 223;
+  --db-muted: #a8998b;
+  --db-faint: #6e6258;
+  --accent-h: 5;
+  --accent-s: 85%;
+  --accent-l: 66%;
+}
+.theme-dark.db-dark-midnight {
+  --db-paper: #121822;
+  --db-paper-2: #18202c;
+  --db-paper-3: #202a38;
+  --db-rule: #243041;
+  --db-rule-strong: #314057;
+  --db-ink: #e6edf7;
+  --db-ink-rgb: 230, 237, 247;
+  --db-muted: #8d9bb0;
+  --db-faint: #56647a;
+  --accent-h: 214;
+  --accent-s: 90%;
+  --accent-l: 66%;
+}
+
+/* --------------------------------------------------------------------------
+   3. Map tokens to Obsidian's variables
+   -------------------------------------------------------------------------- */
+.theme-light,
+.theme-dark {
+  --background-primary: var(--db-paper);
+  --background-primary-alt: var(--db-paper-2);
+  --background-secondary: var(--db-paper);
+  --background-secondary-alt: var(--db-paper-2);
+  --background-modifier-border: var(--db-rule);
+  --background-modifier-border-hover: var(--db-rule-strong);
+  --background-modifier-border-focus: var(--db-rule-strong);
+  --background-modifier-form-field: var(--db-paper);
+  --background-modifier-hover: rgba(var(--db-ink-rgb), 0.05);
+  --background-modifier-active-hover: rgba(var(--db-ink-rgb), 0.08);
+  --divider-color: var(--db-rule);
+  --hr-color: var(--db-rule-strong);
+
+  --text-normal: var(--db-ink);
+  --text-muted: var(--db-muted);
+  --text-faint: var(--db-faint);
+
+  --titlebar-background: var(--db-paper);
+  --titlebar-background-focused: var(--db-paper);
+  --ribbon-background: var(--db-paper);
+  --ribbon-background-collapsed: var(--db-paper);
+  --tab-container-background: var(--db-paper);
+  --tab-background-active: transparent;
+  --tab-text-color: var(--db-muted);
+  --tab-text-color-active: var(--db-ink);
+  --tab-text-color-focused: var(--db-muted);
+  --tab-text-color-focused-active: var(--db-ink);
+  --tab-text-color-focused-active-current: var(--db-ink);
+  --tab-outline-color: var(--db-rule);
+  --tab-divider-color: transparent;
+  --status-bar-background: var(--db-paper);
+  --status-bar-border-color: var(--db-rule);
+
+  --nav-item-background-hover: rgba(var(--db-ink-rgb), 0.05);
+  --nav-item-background-active: rgba(var(--db-ink-rgb), 0.07);
+  --nav-item-background-selected: rgba(var(--db-ink-rgb), 0.08);
+
+  --checkbox-border-color: var(--db-rule-strong);
+  --checkbox-border-color-hover: var(--db-muted);
+  --checkbox-color: var(--db-faint);
+  --checkbox-color-hover: var(--db-muted);
+  --checkbox-marker-color: var(--db-paper);
+
+  --list-marker-color: var(--db-faint);
+  --blockquote-border-color: var(--db-rule-strong);
+  --code-background: var(--db-paper-2);
+  --table-border-color: var(--db-rule);
+  --table-header-background: transparent;
+  --table-header-color: var(--db-muted);
+
+  --tag-background: rgba(var(--db-ink-rgb), 0.06);
+  --tag-background-hover: rgba(var(--db-ink-rgb), 0.1);
+  --tag-color: var(--db-muted);
+  --tag-color-hover: var(--db-ink);
+
+  --text-highlight-bg: rgba(255, 205, 40, 0.38);
+
+  --modal-background: var(--db-paper);
+  --prompt-background: var(--db-paper);
+  --menu-background: var(--db-paper);
+  --scrollbar-thumb-bg: rgba(var(--db-ink-rgb), 0.14);
+  --scrollbar-active-thumb-bg: rgba(var(--db-ink-rgb), 0.24);
+
+  --canvas-background: var(--db-paper);
+  --bases-cards-background: var(--db-paper);
+  --bases-cards-shadow: 0 0 0 1px var(--db-rule);
+  --bases-cards-shadow-hover: 0 0 0 1px var(--db-rule-strong);
+  --bases-kanban-container-background: var(--db-paper);
+  --bases-kanban-column-background: var(--db-paper-2);
+  --bases-kanban-column-header-background: transparent;
+  --bases-kanban-column-box-shadow: none;
+  --bases-kanban-column-radius: 12px;
+  --bases-kanban-card-background: var(--db-paper);
+  --bases-kanban-card-radius: 8px;
+  --bases-kanban-card-shadow: 0 0 0 1px var(--db-rule);
+  --bases-kanban-card-shadow-hover: 0 0 0 1px var(--db-rule-strong);
+  --bases-table-header-background: transparent;
+  --bases-table-header-color: var(--db-muted);
+  --bases-table-border-color: var(--db-rule);
+  --bases-table-row-background-hover: rgba(var(--db-ink-rgb), 0.035);
+}
+.theme-dark {
+  --text-highlight-bg: rgba(255, 200, 40, 0.28);
+}
+
+/* Completed style: Dimmed strikethrough (default), Dimmed, Strikethrough */
+body {
+  --checklist-done-decoration: line-through;
+  --checklist-done-color: var(--text-faint);
+}
+body.db-done-dim {
+  --checklist-done-decoration: none;
+}
+body.db-done-strike {
+  --checklist-done-color: var(--text-normal);
+}
+
+/* Colour tag type */
+body.db-tag-wide {
+  --db-tag-w: 8px;
+}
+body.db-tag-fill {
+  --db-tag-w: 4px;
+  --db-tag-fill: 14%;
+}
+
+/* --------------------------------------------------------------------------
+   4. Task rows: hairline dividers + checkbox gutter, like a list app
+   -------------------------------------------------------------------------- */
+.markdown-source-view.mod-cm6 .HyperMD-task-line,
+.markdown-rendered li.task-list-item {
+  padding-top: var(--db-row-pad);
+  padding-bottom: var(--db-row-pad);
+  box-shadow: inset var(--db-tag-w) 0 0 var(--db-tag), inset 0 -1px 0 var(--db-rule);
+  background-color: color-mix(in srgb, var(--db-tag) var(--db-tag-fill), transparent);
+}
+
+/* Reading view: the row box also covers the checkbox column, so top-level
+   task lists sit flush with the text edge (as in live preview) */
+.markdown-rendered ul.contains-task-list:not(li ul) {
+  padding-inline-start: 0;
+}
+.markdown-rendered ul.contains-task-list:not(li ul) > li.task-list-item {
+  margin-inline: 0;
+}
+.markdown-rendered li.task-list-item {
+  padding-inline-start: calc(var(--checkbox-size) * 1.5);
+}
+.markdown-rendered li.task-list-item > .task-list-item-checkbox {
+  margin-inline-start: calc(var(--checkbox-size) * -1.5 + 4px);
+}
+
+/* Faint vertical line after the checkbox column (top-level tasks) */
+.markdown-source-view.mod-cm6 .HyperMD-task-line.HyperMD-list-line-1,
+.markdown-rendered ul.contains-task-list:not(li ul) > li.task-list-item {
+  background-image: linear-gradient(var(--db-rule), var(--db-rule));
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+  background-position: left var(--db-gutter) top 0;
+}
+.markdown-source-view.mod-cm6 .HyperMD-task-line.HyperMD-list-line-1[dir="rtl"] {
+  background-position: right var(--db-gutter) top 0;
+}
+.markdown-rendered ul.contains-task-list:not(li ul) > li.task-list-item:dir(rtl) {
+  background-position: right var(--db-gutter) top 0;
+}
+
+/* RTL: the tag bar sits on the right-hand (start) edge */
+.markdown-source-view.mod-cm6 .HyperMD-task-line[dir="rtl"] {
+  box-shadow: inset calc(var(--db-tag-w) * -1) 0 0 var(--db-tag), inset 0 -1px 0 var(--db-rule);
+}
+.markdown-rendered li.task-list-item:dir(rtl) {
+  box-shadow: inset calc(var(--db-tag-w) * -1) 0 0 var(--db-tag), inset 0 -1px 0 var(--db-rule);
+}
+
+body.db-rows-off .markdown-source-view.mod-cm6 .HyperMD-task-line,
+body.db-rows-off .markdown-rendered li.task-list-item {
+  padding-top: 0;
+  padding-bottom: 0;
+  box-shadow: inset var(--db-tag-w) 0 0 var(--db-tag);
+}
+body.db-gutter-off .markdown-source-view.mod-cm6 .HyperMD-task-line,
+body.db-gutter-off .markdown-rendered li.task-list-item {
+  background-image: none;
+}
+
+/* Colour tags [1]–[6] */
+:where(.HyperMD-task-line, li.task-list-item) { --db-tag: transparent; }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="1"] { --db-tag: var(--db-red); }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="2"] { --db-tag: var(--db-orange); }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="3"] { --db-tag: var(--db-yellow); }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="4"] { --db-tag: var(--db-green); }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="5"] { --db-tag: var(--db-blue); }
+:is(.HyperMD-task-line, li.task-list-item)[data-task="6"] { --db-tag: var(--db-purple); }
+
+/* Done states that dim but are not "x" */
+:is(.HyperMD-task-line, li.task-list-item)[data-task="-"] {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+:is(.HyperMD-task-line, li.task-list-item)[data-task="p"] {
+  font-weight: var(--font-semibold);
+}
+:is(.HyperMD-task-line, li.task-list-item)[data-task=">"] {
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   5. Checkboxes
+   -------------------------------------------------------------------------- */
+input[type=checkbox] {
+  border-width: 1.5px;
+}
+body.db-check-square {
+  --checkbox-radius: 5px;
+}
+body.db-check-minimal .task-list-item-checkbox {
+  opacity: 0.35;
+  transition: opacity 120ms ease;
+}
+body.db-check-minimal .task-list-item-checkbox:hover,
+body.db-check-minimal .task-list-item-checkbox:checked {
+  opacity: 1;
+}
+
+/* Special states share one recipe: no fill, an icon drawn with a mask */
+input.task-list-item-checkbox:not([data-task=" "], [data-task=""], [data-task="x"], [data-task="X"]),
+li.task-list-item:not([data-task=" "], [data-task=""], [data-task="x"], [data-task="X"]) > .task-list-item-checkbox {
+  --db-icon-color: var(--db-muted);
+  background-color: transparent;
+  border-color: var(--db-rule-strong);
+}
+input.task-list-item-checkbox:not([data-task=" "], [data-task=""], [data-task="x"], [data-task="X"]):checked::after,
+li.task-list-item:not([data-task=" "], [data-task=""], [data-task="x"], [data-task="X"]) > .task-list-item-checkbox:checked::after {
+  background-color: var(--db-icon-color);
+  -webkit-mask-size: 70%;
+}
+
+/* Colour-tag checkboxes: an open ring in the tag colour */
+input.task-list-item-checkbox:is([data-task="1"], [data-task="2"], [data-task="3"], [data-task="4"], [data-task="5"], [data-task="6"]),
+li.task-list-item:is([data-task="1"], [data-task="2"], [data-task="3"], [data-task="4"], [data-task="5"], [data-task="6"]) > .task-list-item-checkbox {
+  border-color: var(--db-tag);
+}
+input.task-list-item-checkbox:is([data-task="1"], [data-task="2"], [data-task="3"], [data-task="4"], [data-task="5"], [data-task="6"]):checked::after,
+li.task-list-item:is([data-task="1"], [data-task="2"], [data-task="3"], [data-task="4"], [data-task="5"], [data-task="6"]) > .task-list-item-checkbox:checked::after {
+  display: none;
+}
+
+/* Pinned [p] */
+input.task-list-item-checkbox[data-task="p"],
+li.task-list-item[data-task="p"] > .task-list-item-checkbox {
+  --db-icon-color: var(--db-ink);
+  border-color: transparent;
+}
+input.task-list-item-checkbox[data-task="p"]:checked::after,
+li.task-list-item[data-task="p"] > .task-list-item-checkbox:checked::after {
+  -webkit-mask-size: 85%;
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>');
+}
+
+/* Repeating [r] */
+input.task-list-item-checkbox[data-task="r"],
+li.task-list-item[data-task="r"] > .task-list-item-checkbox {
+  --db-icon-color: var(--db-muted);
+}
+input.task-list-item-checkbox[data-task="r"]:checked::after,
+li.task-list-item[data-task="r"] > .task-list-item-checkbox:checked::after {
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>');
+}
+
+/* Important [!] */
+input.task-list-item-checkbox[data-task="!"],
+li.task-list-item[data-task="!"] > .task-list-item-checkbox {
+  --db-icon-color: var(--db-red);
+  border-color: var(--db-red);
+}
+input.task-list-item-checkbox[data-task="!"]:checked::after,
+li.task-list-item[data-task="!"] > .task-list-item-checkbox:checked::after {
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"><path d="M12 5v9"/><path d="M12 19h.01"/></svg>');
+}
+
+/* In progress [/] : half-filled */
+input.task-list-item-checkbox[data-task="/"],
+li.task-list-item[data-task="/"] > .task-list-item-checkbox {
+  background-image: linear-gradient(90deg, var(--db-muted) 50%, transparent 50%);
+}
+input.task-list-item-checkbox[data-task="/"]:checked::after,
+li.task-list-item[data-task="/"] > .task-list-item-checkbox:checked::after {
+  display: none;
+}
+
+/* Moved [>] */
+input.task-list-item-checkbox[data-task=">"]:checked::after,
+li.task-list-item[data-task=">"] > .task-list-item-checkbox:checked::after {
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>');
+}
+
+/* Cancelled [-] */
+input.task-list-item-checkbox[data-task="-"]:checked::after,
+li.task-list-item[data-task="-"] > .task-list-item-checkbox:checked::after {
+  -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>');
+}
+
+/* --------------------------------------------------------------------------
+   6. Text: headings as group titles, links, highlights, tags
+   -------------------------------------------------------------------------- */
+.markdown-rendered h2,
+.markdown-source-view.mod-cm6 .cm-header-2 {
+  text-decoration: underline 2px var(--db-ink);
+  text-underline-offset: 0.42em;
+}
+.markdown-rendered h2 {
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--db-rule);
+}
+.markdown-source-view.mod-cm6 .HyperMD-header-2 {
+  padding-bottom: 0.3em;
+  box-shadow: inset 0 -1px 0 var(--db-rule);
+}
+
+.markdown-rendered mark,
+.cm-s-obsidian span.cm-highlight {
+  border-radius: 3px;
+  padding: 0 0.12em;
+}
+
+.markdown-rendered blockquote {
+  font-style: normal;
+}
+
+.markdown-rendered table {
+  border-collapse: collapse;
+}
+.markdown-rendered th,
+.markdown-rendered td {
+  border-left: none;
+  border-right: none;
+}
+.markdown-rendered th {
+  font-weight: var(--font-medium);
+  font-size: var(--font-smaller);
+}
+
+/* Group callout:  > [!group] Title   (optional colour: > [!group|red]) */
+.callout[data-callout="group"] {
+  --callout-color: var(--db-ink-rgb);
+  --callout-icon: lucide-list-checks;
+  background-color: var(--db-paper-2);
+  border: 1px solid var(--db-rule);
+  box-shadow: inset 4px 0 0 var(--db-group-bar, transparent);
+}
+.callout[data-callout="group"] > .callout-title {
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--db-rule);
+}
+.callout[data-callout="group"][data-callout-metadata="red"] { --db-group-bar: var(--db-red); }
+.callout[data-callout="group"][data-callout-metadata="orange"] { --db-group-bar: var(--db-orange); }
+.callout[data-callout="group"][data-callout-metadata="yellow"] { --db-group-bar: var(--db-yellow); }
+.callout[data-callout="group"][data-callout-metadata="green"] { --db-group-bar: var(--db-green); }
+.callout[data-callout="group"][data-callout-metadata="blue"] { --db-group-bar: var(--db-blue); }
+.callout[data-callout="group"][data-callout-metadata="purple"] { --db-group-bar: var(--db-purple); }
+
+/* --------------------------------------------------------------------------
+   7. Tabs: plain text with an underline under the active one
+   -------------------------------------------------------------------------- */
+body:not(.db-tabs-classic) .workspace .mod-root .workspace-tab-header-container {
+  border-bottom: 1px solid var(--db-rule);
+}
+body:not(.db-tabs-classic) .workspace-tab-header.is-active {
+  box-shadow: none;
+}
+body:not(.db-tabs-classic) .workspace-tab-header.is-active::before,
+body:not(.db-tabs-classic) .workspace-tab-header.is-active::after {
+  display: none;
+}
+body:not(.db-tabs-classic) .mod-root .workspace-tab-header.is-active .workspace-tab-header-inner {
+  box-shadow: inset 0 -2px 0 var(--db-ink);
+}
+body:not(.db-tabs-classic) .mod-root .workspace-tab-header .workspace-tab-header-inner-icon {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   8. Settings window: small blue section labels and hairline rows
+   -------------------------------------------------------------------------- */
+.setting-item-heading .setting-item-name {
+  color: var(--text-accent);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-normal);
+}
+.vertical-tab-content .setting-item {
+  border-top-color: var(--db-rule);
+}
+
+/* --------------------------------------------------------------------------
+   9. Groups: Bases Kanban, Bases cards, Kanban plugin, Canvas
+   -------------------------------------------------------------------------- */
+.bases-kanban-column-header {
+  border-bottom: 1px solid var(--db-rule);
+}
+.bases-kanban-column-count {
+  order: -1;
+  color: var(--db-muted);
+}
+.bases-kanban-column-count::before {
+  content: "(";
+}
+.bases-kanban-column-count::after {
+  content: ")";
+}
+.bases-kanban-card {
+  font-weight: var(--font-normal);
+}
+
+/* Kanban community plugin, if installed */
+.kanban-plugin__lane {
+  background-color: var(--db-paper-2);
+  border-color: var(--db-rule);
+}
+.kanban-plugin__item {
+  background-color: var(--db-paper);
+  border-color: var(--db-rule);
+  box-shadow: none;
+}
+
+/* Canvas cards sit on the page like paper slips */
+.canvas-node-container {
+  background-color: var(--db-paper);
+}
+
+/* --------------------------------------------------------------------------
+   10. Note design: title, properties, quotes, code, embeds, links
+   -------------------------------------------------------------------------- */
+body {
+  --inline-title-size: 1.9em;
+  --inline-title-weight: 700;
+  --link-decoration: none;
+  --link-external-decoration: none;
+  --link-decoration-hover: underline;
+  --metadata-divider-color: var(--db-rule);
+  --metadata-label-text-color: var(--db-muted);
+  --metadata-property-background-hover: rgba(var(--db-ink-rgb), 0.04);
+  --embed-border-start: 2px solid var(--db-rule-strong);
+  --blockquote-border-thickness: 2px;
+}
+
+/* Inline title sits on a hairline, like an app header */
+.inline-title {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--db-rule);
+}
+
+/* Properties as ruled rows */
+.metadata-container .metadata-property {
+  border-bottom: 1px solid var(--db-rule);
+  border-radius: 0;
+}
+.metadata-container .metadata-properties-heading {
+  color: var(--text-accent);
+}
+
+/* Code blocks on a slightly darker sheet with a hairline */
+.markdown-rendered pre,
+.markdown-source-view.mod-cm6 .cm-embed-block pre {
+  border: 1px solid var(--db-rule);
+}
+
+/* Callouts: paper slip with a hairline */
+.callout {
+  border: 1px solid var(--db-rule);
+}
+
+/* --------------------------------------------------------------------------
+   11. Folder design: the file explorer as a ruled group list
+   -------------------------------------------------------------------------- */
+body:not(.db-explorer-plain) {
+  --nav-item-color: var(--text-normal);
+}
+body:not(.db-explorer-plain) .nav-files-container .tree-item-self {
+  border-radius: 0;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  box-shadow: inset 0 -1px 0 var(--db-rule);
+}
+body:not(.db-explorer-plain) .nav-files-container .nav-folder-title {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+body:not(.db-explorer-plain) .nav-files-container .nav-file-title.is-active {
+  background-color: transparent;
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+  box-shadow: inset 2px 0 0 var(--db-ink), inset 0 -1px 0 var(--db-rule);
+}
+body:not(.db-explorer-plain) .nav-files-container .nav-file-title.is-active:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--db-ink), inset 0 -1px 0 var(--db-rule);
+}
+body:not(.db-explorer-plain) .nav-files-container .tree-item-children {
+  border-inline-start: none;
+}
+.nav-file-tag {
+  background-color: transparent;
+  color: var(--text-faint);
+}
+
+/* Sidebar headers and the vault name */
+.workspace-sidebar .workspace-tab-header-container {
+  border-bottom: 1px solid var(--db-rule);
+}
